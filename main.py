@@ -243,51 +243,57 @@ def submit_habit():
 # Functionizing exercise filter to take in selected exercise and generates html table
 def specific_exercise_filter(specific_exercise):
 
-    columns = ['entry_id', '10RM', 'comment', 'effort', 'reps', 'sets', 'weight', 'workout_type']
-    workout_df_total = pd.DataFrame(columns=columns)
-
     with engine.connect() as connection:
-        entry_ids = pd.read_sql_query(
+        # Grabbing all workouts using the selected exercise name 
+        workout_df = pd.read_sql_query(
             text("""
-                SELECT ha.entry_id 
+                SELECT he.log_date, ha.question, ha.answer
                 FROM habit_answers ha 
-                WHERE answer = :exercise
+                LEFT OUTER JOIN habit_entries he
+                    ON ha.entry_id = he.id
+                WHERE entry_id in (
+                    SELECT entry_id 
+                    FROM habit_answers 
+                    WHERE answer = :exercise
+                    )
             """), connection, 
-            params={"exercise": specific_exercise})
-        
-        entry_ids = entry_ids['entry_id'].tolist()
+            params={"exercise": specific_exercise},
+            parse_dates=['log_date']
+        )
 
-        for id in entry_ids:
-            workout_df = pd.read_sql_query(
-                text("""
-                    SELECT entry_id, question, answer 
-                    FROM habit_answers ha 
-                    WHERE entry_id = :id
-                """), connection, 
-                params={"id": id})
-            
-            workout_df = workout_df.pivot(index='entry_id', columns='question', values='answer').reset_index()
+        # Pivoting sqlite data from long to wide
+        workout_df_wide = workout_df.pivot(index=['log_date'], columns='question', values='answer').reset_index()
 
-            workout_df_total = pd.concat([workout_df_total, workout_df], ignore_index=True)
+        # Comment variable ins't always present if not input for specific exercise
+        # Replacing "nan" with an empty string (nan is an artifact of older missing data)
+        if 'comment' not in workout_df_wide:
+            workout_df_wide['comment'] = ''
+        workout_df_wide['comment'] = workout_df_wide['comment'].str.replace("nan", "")
 
-        habit_entries = pd.read_sql_query(
-            text("""
-            SELECT log_date, id 
-            FROM habit_entries
-        """), connection)
+        # Renaming columns to match how they'll be matched with 10RM workouts
+        workout_df_wide = workout_df_wide.rename(
+            columns={
+                'log_date': 'Timestamp', 
+                'workout_type': 'Exercise', 
+                'weight': 'Weight', 
+                'sets': 'Sets', 
+                'reps': 'Reps',
+                'effort': 'Effort Level', 
+                'comment': 'Notes:'
+                }
+            )
 
-        # Merging and selecting relevant columns
-        workout_df_total = pd.merge(workout_df_total, habit_entries, left_on='entry_id', right_on='id', how='left')[["log_date", "workout_type", "weight", "sets", "reps", "effort", "comment"]]
-
-        workout_df_total['comment'] = workout_df_total['comment'].str.replace("nan", "")
-
-        workout_df_total.rename(columns={'log_date': 'Timestamp', 'workout_type': 'Exercise', 'weight': 'Weight', 'sets': 'Sets', 'reps': 'Reps',
-                                'effort': 'Effort Level', 'comment': 'Notes:'}, inplace=True)
-
-        # reading in 10RM workouts to add 
+        # Reading in 10RM workouts to add 
         ten_rm_additions = pd.read_sql_query(
             text("""
-                SELECT tc.completion_date as Timestamp, tp.exercise_name as Exercise, tp.target_weight as Weight, tp.sets as Sets, tp.reps as Reps, tc.notes as 'Notes:' 
+                SELECT 
+                    tc.completion_date  as Timestamp, 
+                    tp.exercise_name    as Exercise, 
+                    tp.target_weight    as Weight, 
+                    tp.sets             as Sets, 
+                    tp.reps             as Reps,
+                    ''                  as 'Effort Level',
+                    tc.notes            as 'Notes:'
                 FROM tenrm_completions tc
                 LEFT JOIN tenrm_plans tp 
                     ON tp.id = tc.plan_id
@@ -299,24 +305,18 @@ def specific_exercise_filter(specific_exercise):
                     -- This works because we loop through plan_ids in orig table until it equals max plan_id
                     WHERE tc2.plan_id = tc.plan_id)
             """), connection, 
-            params={"exercise": specific_exercise})
+            params={"exercise": specific_exercise},
+            parse_dates=['Timestamp']
+        )
 
-        # Adding in effort level as a blank variable since 10rm data doesn't track that
-        ten_rm_additions['Effort Level'] = ""
+        # Combining original workouts with 10rm workouts (Since they have the same columns and format) and sorting top to bottom by date
+        combined_works = pd.concat([workout_df_wide, ten_rm_additions], ignore_index=True).sort_values('Timestamp')
 
-        # Combining original workouts with 10rm workouts (Since they have the same columns and format) 
-        combined_works = pd.concat([workout_df_total, ten_rm_additions], ignore_index=True) 
-
-        # Convert the timestamp variable to a datetime format ( Could have done this sql query with parse dates too)
-        combined_works['Timestamp'] = pd.to_datetime(combined_works['Timestamp'])
-
-        # Sort the combined_works table by date before converting to string output (for readability)
-        combined_works = combined_works.sort_values('Timestamp')
-
-        # Converting Timestamp into readable string format (flexability to display time however I want
+        # Converting Timestamp into readable string format (flexability to display time how I want)
         combined_works['Timestamp'] = combined_works['Timestamp'].dt.strftime('%B %d, %Y')
 
-    return combined_works.to_html(classes='workout-table', index=False, border=1)
+    # Returning HTML table for selected exercise df with columns in the specified order
+    return combined_works.to_html(classes='workout-table', index=False, border=1, columns=['Timestamp', 'Exercise', 'Weight', 'Sets', 'Reps', 'Effort Level', 'Notes:'])
 
 
 @app.route('/exercise_filter', methods=['GET', 'POST'])
