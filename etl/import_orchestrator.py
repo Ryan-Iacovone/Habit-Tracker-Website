@@ -47,7 +47,7 @@ while True:
         break
 
     elif choice == "all":
-        print("\nRunning both the Cronometer and Apple ETL Notebook")
+        print("\nRunning both the Cronometer, Apple, and MyWhoosh ETL Notebooks")
 
         # Apple ETL
         print("\nStarting Apple ETL Notebook")
@@ -59,11 +59,10 @@ while True:
         run_cronometer_etl()
         print("Cronometer ETL Notebook successfully ran")
 
-########### MyWhoosh ETL commented out until it becomes that season ###########
         # MyWhoosh ETL
-        #print("\nStarting MyWhoosh ETL Notebook")
-        #run_mywhoosh_etl()
-        #print("MyWhoosh ETL Notebook successfully ran")
+        print("\nStarting MyWhoosh ETL Notebook")
+        run_mywhoosh_etl()
+        print("MyWhoosh ETL Notebook successfully ran")
 
         break
     elif choice == "quit":

@@ -346,13 +346,17 @@ def hr_filter_page():
     with engine.connect() as connection:
         workouts = pd.read_sql_query(
             text("""
-                SELECT DISTINCT aw.workout_id, DATETIME(aw.StartDate, 'localtime') as date, concat_ws(" ", strftime('%m-%d-%Y', aw.StartDate),  replace(aw.activity, 'TraditionalStrengthTraining', 'Weights')  ) as workout_label
+                SELECT DISTINCT 
+                    aw.workout_id, 
+                    concat_ws(" ", 
+                        strftime('%m-%d-%Y', DATETIME(aw.StartDate, 'localtime')),  
+                        replace(aw.activity, 'TraditionalStrengthTraining', 'Weights') ) 
+                        as workout_label
                 FROM apple_workouts aw
                 WHERE aw.workout_id IS NOT NULL
-                ORDER  BY aw.StartDate desc
+                ORDER BY aw.StartDate desc
             """), connection,
-            dtype={"workout_id": "int64"},
-            parse_dates=['date'])
+            dtype={"workout_id": "int64"})
 
     ## Converting output options to list 
     workout_options = workouts["workout_label"].to_list()

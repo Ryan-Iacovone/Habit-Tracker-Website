@@ -20,3 +20,4 @@ apple/tristan_data
 old/
 bike_files/*.fit
 etl/outputs
+static/charts

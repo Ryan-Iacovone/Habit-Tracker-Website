@@ -7,6 +7,7 @@ services:
       dockerfile: dockerfile
     volumes:
       - ./habits.db:/app/habits.db
+      - ./static/charts:/app/static/charts
     command: ["uv", "run", "--no-sync", "gunicorn", "--preload", "-w", "2", "-b", "0.0.0.0:8501", "main:app"]
     restart: unless-stopped
     # No ports exposed here anymore — Nginx is the only public entry point
