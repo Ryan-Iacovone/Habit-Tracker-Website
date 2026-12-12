@@ -545,6 +545,7 @@ def overview_visualization_page():
     last_month_name = df['last_month_name'].iloc[0]
     workout_time_hrs_avg = df['workout_time_hrs_avg'].iloc[0]
     steps_L3_mon = df['steps_L3_mon'].iloc[0]
+    refresh_time = df['refresh_time'].iloc[0]
 
     # Opening the html file for the treemap visual
     with open("static/charts/activity_treemap.html", "r", encoding="utf-8") as f:
@@ -557,6 +558,7 @@ def overview_visualization_page():
                           mtd_count = workout_count_CM,
                           workout_time_avg=workout_time_hrs_avg,
                           steps_L3_mon = steps_L3_mon,
+                          refresh_time = refresh_time,
 
                           # Month names
                           current_month_name=current_month_name, 
@@ -891,4 +893,4 @@ def shutdown_session(exception=None):
         pass  # Don't let teardown errors surface to users
 
 if __name__ == '__main__':
-    app.run(debug=True, host="0.0.0.0", port=8501)
+    app.run(debug=False, host="0.0.0.0", port=8501)

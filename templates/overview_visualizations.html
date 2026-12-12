@@ -7,6 +7,13 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
     <style>
 
+        .refresh-time {
+            margin: 25px 4px 8px;
+            color: #666;
+            font-size: 0.75rem;
+            text-align: right;
+        }
+
         .section h2 {
             margin-top: 0;
             margin-bottom: 20px;
@@ -140,6 +147,10 @@
                 </div>
             </div>
         </div>
+
+        <footer>
+            <p class="refresh-time">Data last refreshed: {{ refresh_time }}</p>
+        </footer>
     </div>
 </body>
 <html>
