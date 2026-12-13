@@ -741,14 +741,14 @@ def habit_calendar_page():
                                     UNION ALL
                                     SELECT
                                         DATE(datetime(aw.StartDate, 'localtime')),
-                                        "workout" AS habit_type,
-                                        aw.workout_id,
-                                        NULL, NULL, NULL, NULL, --placeholder values for actual habits
                                         CASE WHEN aw.activity = 'TraditionalStrengthTraining' 
                                             THEN 'Weights'
                                             ELSE aw.activity
-                                            END AS workout_type,
-                                        ROUND(MAX(aw.value), 1)
+                                            END AS habit_type,
+                                        aw.workout_id,
+                                        NULL, NULL, NULL, NULL, --placeholder values for actual habits
+                                        "workout" AS workout_type,
+                                        ROUND(MAX(aw.value),1)
                                     FROM apple_workouts aw
                                     WHERE aw.metric = 'Duration'
                                     GROUP BY aw.workout_id, 1, aw.activity
@@ -797,23 +797,22 @@ def habit_calendar_page():
                     for stretch, time_of_day in zip(stretches, times) # pairs items from two sequences by position
                 )
 
-            elif habit_type == "workout":
-                workout = group["workout_type"].values
+            elif habit_type in ["running", "cycling", "swimming", "walking", "weights"]:
+                workout = group["habit_type"].values
                 duration = group["duration"].values
-                tooltip = f"{workout[0]}: {duration[0]} minutes"
+                tooltip = f"{workout[0].title()}: {duration[0]} minutes"
 
-            else:
-                tooltip = habit_type.title()
-
-            # Extra if logic to package the habits_logged list to show more granular workout names 
-            if habit_type == "workout":
+                # Extra if logic to package the habits_logged list to show more granular workout names 
                 habits_logged.append({
-                    "habit_type":   habit_type,
+                    "habit_type":  "workout",
                     "display_name": workout[0].title(),
                     "tooltip":      tooltip,
                 })
 
             else:
+                tooltip = habit_type.title()
+
+            if habit_type not in ["running", "cycling", "swimming", "walking", "weights"]:
                 habits_logged.append({
                     "habit_type":   habit_type,
                     "display_name": habit_type.title(),
