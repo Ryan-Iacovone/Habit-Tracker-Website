@@ -9,8 +9,11 @@ services:
       - ./habits.db:/app/habits.db
       - ./static/charts:/app/static/charts
     command: ["uv", "run", "--no-sync", "gunicorn", "--preload", "-w", "2", "-b", "0.0.0.0:8501", "main:app"]
+    environment:
+      - TZ=America/Detroit # Setting the timezone for the habit-website container
     restart: unless-stopped
     # No ports exposed here anymore — Nginx is the only public entry point
+
 
   nginx:
     image: nginx:alpine
@@ -21,4 +24,6 @@ services:
       - ./static/charts:/app/static/charts
     depends_on:
       - habit-website  # Don't start Nginx until Flask is up
+    environment:
+      - TZ=America/Detroit # Setting the timezone for the Nginx container
     restart: unless-stopped
